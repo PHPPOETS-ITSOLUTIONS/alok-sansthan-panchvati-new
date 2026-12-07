@@ -1,0 +1,103 @@
+{
+  "info": {
+    "name": "Alok Backup School Reports",
+    "description": "Read-only school reports from the legacy fee ledger.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {"key": "token", "value": "{{reports_token}}", "type": "string"}
+    ]
+  },
+  "variable": [
+    {"key": "base_url", "value": "http://127.0.0.1:8080"},
+    {"key": "reports_token", "value": ""},
+    {"key": "date_from", "value": "2017-04-01"},
+    {"key": "date_to", "value": "2017-04-30"}
+  ],
+  "item": [
+    {
+      "name": "Daily Collection",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v2/reports/daily-collection?date_from={{date_from}}&date_to={{date_to}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Daily collection reconciles by category and payment mode', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const rows = pm.response.json().data;",
+              "  pm.expect(rows).to.be.an('array');",
+              "  const categories = ['monthly_fee', 'bus_fee', 'old_monthly_fee', 'old_bus_fee', 'hostel_fee', 'old_hostel_fee', 'adhoc_fee', 'annual_fee', 'non_scholar_fee', 'caution_fee'];",
+              "  for (const row of rows) {",
+              "    pm.expect(row.concession_amount).to.be.a('number');",
+              "    pm.expect(row.receipt_count).to.be.above(0);",
+              "    pm.expect(categories.reduce((sum, key) => sum + row[key], 0)).to.be.closeTo(row.total_amount, 0.01);",
+              "    pm.expect(Object.values(row.payment_modes).reduce((sum, amount) => sum + amount, 0)).to.equal(row.total_amount);",
+              "  }",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Due List",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v2/reports/due-list?date_from={{date_from}}&date_to={{date_to}}&student_status=Continue"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Continuing students have positive outstanding balances', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const rows = pm.response.json().data;",
+              "  pm.expect(rows).to.be.an('array');",
+              "  const categories = ['monthly_fee', 'bus_fee', 'old_monthly_fee', 'old_bus_fee', 'hostel_fee', 'old_hostel_fee', 'adhoc_fee', 'robotic_fee'];",
+              "  for (const row of rows) {",
+              "    pm.expect(row.status).to.equal('Continue');",
+              "    pm.expect(row.scholar_no).to.be.a('string');",
+              "    pm.expect(row.due_months).to.be.an('array');",
+              "    pm.expect(row.total_amount).to.be.above(0);",
+              "    pm.expect(categories.reduce((sum, key) => sum + row[key], 0)).to.equal(row.total_amount);",
+              "  }",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing Bearer Token",
+      "request": {
+        "method": "GET",
+        "auth": {"type": "noauth"},
+        "url": "{{base_url}}/api/v2/reports/daily-collection"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('A missing token returns a bearer challenge', () => {",
+              "  pm.response.to.have.status(401);",
+              "  pm.expect(pm.response.headers.get('WWW-Authenticate')).to.equal('Bearer');",
+              "  pm.expect(pm.response.json().error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

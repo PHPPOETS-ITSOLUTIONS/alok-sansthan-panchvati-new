@@ -8,6 +8,7 @@ services:
       DB_HOST: db
       DB_USER: root
       DB_PASS: root
+      ALOK_REPORTS_API_TOKEN: ${ALOK_REPORTS_API_TOKEN:-}
     volumes:
       - .:/var/www/html
     depends_on:

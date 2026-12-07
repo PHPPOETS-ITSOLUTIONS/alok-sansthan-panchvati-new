@@ -1,0 +1,4 @@
+RewriteEngine On
+RewriteRule ^config\.local\.php(?:/|$) - [R=404,L]
+RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+RewriteRule ^[a-z-]+/?$ index.php [L]
