@@ -21,7 +21,7 @@ $type = isset($_GET['type']) ? mysql_real_escape_string($_GET['type']) : '';
 $rcpt_no = isset($_GET['recpt_no']) ? mysql_real_escape_string($_GET['recpt_no']) : '';
 $schlr_no_id = isset($_GET['schlr_no_id']) ? mysql_real_escape_string($_GET['schlr_no_id']) : '';
 
-if(empty($type) || empty($rcpt_no) || empty($schlr_no_id))
+if(empty($type) || empty($rcpt_no) || ($type!='nonscholar' && empty($schlr_no_id)))
 {
 	die('Receipt details missing.');
 }
@@ -51,23 +51,23 @@ function receipt_student($schlr_no_id)
 
 function receipt_header($rcpt_no, $session, $date, $stdnt)
 {
-	// $data="";
-	// $data.="\n\n\n\n";
-	// $data.="              ".$rcpt_no."           ".$session."\n";
-	// $data.="     ".date('d-M-Y', strtotime($date))."               ".$stdnt['schlr_no']."\n";
-	// $data.="           ".$stdnt['fname']." ".$stdnt['mname']." ".$stdnt['lname']."\n";
-	// $data.="           ".$stdnt['f_name']."\n";
-	// $data.="       ".$stdnt['_class']." ".$stdnt['_medium']." ".$stdnt['_stream']." (".$stdnt['_section'].")\n";
-	// $data.="\n\n\n";
-	// return $data;
 	$data="";
-	$data.="\n\n\n";
-	$data.="              ".$rcpt_no."              ".date('d-M-Y', strtotime($date))."\n";
-	$data.="                   ".$stdnt['fname']." ".$stdnt['mname']." ".$stdnt['lname']."\n";
+	$data.="\n";
+	$data.="              ".$rcpt_no."           ".$session."\n";
+	$data.="     ".date('d-M-Y', strtotime($date))."               ".$stdnt['schlr_no']."\n";
+	$data.="           ".$stdnt['fname']." ".$stdnt['mname']." ".$stdnt['lname']."\n";
 	$data.="           ".$stdnt['f_name']."\n";
-	$data.="        ".$stdnt['_class']." ".$stdnt['_medium']." ".$stdnt['_stream']." (".$stdnt['_section'].")        ".$session."\n";
+	$data.="       ".$stdnt['_class']." ".$stdnt['_medium']." ".$stdnt['_stream']." (".$stdnt['_section'].")\n";
 	$data.="\n\n";
 	return $data;
+	// $data="";
+	// $data.="\n";
+	// $data.="              ".$rcpt_no."              ".date('d-M-Y', strtotime($date))."\n";
+	// $data.="                   ".$stdnt['fname']." ".$stdnt['mname']." ".$stdnt['lname']."\n";
+	// $data.="           ".$stdnt['f_name']."\n";
+	// $data.="        ".$stdnt['_class']." ".$stdnt['_medium']." ".$stdnt['_stream']." (".$stdnt['_section'].")        ".$session."\n";
+	// $data.="\n";
+	// return $data;
 }
 
 function receipt_line($i, $label, $fee)
@@ -122,11 +122,11 @@ function receipt_fine($remark, $amount)
 
 function receipt_footer($data, $num_row, $total, $chq_no, $bank)
 {
-	for($k=$num_row; $k<7; $k++)
+	for($k=$num_row; $k<4; $k++)
 	{
 		$data.="\n";
 	}
-	$data.="                                  ".$total."\n\n       ".convert_number_to_words($total)." Only";
+	$data.="                                  ".$total."\n       ".convert_number_to_words($total)." Only";
 	if(!empty($chq_no))
 	{
 		$data.="\n Cheque NO.- ".$chq_no.", Bank Name- ".$bank;
@@ -243,8 +243,37 @@ function build_simple_receipt($rcpt_no, $schlr_no_id, $session, $type)
 	return receipt_footer($data, $num_row, $total, $chq_no, $bank);
 }
 
+function build_nonscholar_receipt($rcpt_no, $session)
+{
+	$sel=mysql_query("select * from `nonscholler_fee` where `rcpt_no`='".$rcpt_no."' order by `id` desc limit 1");
+	$row=mysql_fetch_array($sel);
+	if(empty($row)) { return false; }
+	$sel_ft=mysql_query("select * from fee_type where sno='".$row['fee_type']."'");
+	$arr_ft=mysql_fetch_array($sel_ft);
+	$fee_type=$arr_ft['type'];
+	$total=$row['amt'];
+	$data="";
+	$data.="\n";
+	$data.="              ".$rcpt_no."           ".$session."\n";
+	$data.="     ".date('d-M-Y', strtotime($row['date']))."\n\n\n\n";
+	$data.="\n\n";
+	$data.=receipt_line(1, $fee_type, $row['amt']);
+	for($k=1; $k<6; $k++)
+	{
+		$data.="\n";
+	}
+	$data.=!empty($row['remark']) ? "     (".$row['remark'].")\n" : "\n";
+	$data.="                                  ".$total."\n\n       ".convert_number_to_words($total)." Only";
+	if(!empty($row['chq_no']))
+	{
+		$data.="\n Cheque NO.- ".$row['chq_no'].", Bank Name- ".$row['bank'];
+	}
+	return $data;
+}
+
 if($type=='monthly') { $data=build_monthly_receipt($rcpt_no, $schlr_no_id, $session); }
 else if($type=='annual' || $type=='admission') { $data=build_annual_receipt($rcpt_no, $schlr_no_id, $session); }
+else if($type=='nonscholar') { $data=build_nonscholar_receipt($rcpt_no, $session); }
 else { $data=build_simple_receipt($rcpt_no, $schlr_no_id, $session, $type); }
 
 if(empty($data))

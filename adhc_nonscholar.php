@@ -125,6 +125,19 @@ $s=mysql_query("select * from `mnth_rcpt_no`");
 <a class="btn btn-info" href="#wide" data-toggle="modal"><i class="fa fa-paperclip"></i> Show Previous Detail</a> 
 </div>
 </form> 
+<script>
+function openPreviousNonscholarReceipt()
+{
+	var selectedReceipt = document.querySelector('input[name="recept_no"]:checked');
+	if(!selectedReceipt)
+	{
+		alert('Please select receipt.');
+		return false;
+	}
+	window.open('fee_receipt_print.php?type=nonscholar&recpt_no=' + encodeURIComponent(selectedReceipt.value), '_blank');
+	return false;
+}
+</script>
 <form  method="POST" name="form_print" action="recept_print.php"> 
  
     <div style="display: none;" class="modal fade" id="wide" tabindex="-1" role="basic" aria-hidden="true">
@@ -169,7 +182,7 @@ $s=mysql_query("select * from `mnth_rcpt_no`");
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-                    <button type="submit" name="nonscolar_print" class="btn btn-info"><i class="fa fa-print"></i> Print</button>
+                    <button type="button" name="nonscolar_print" class="btn btn-info" onClick="return openPreviousNonscholarReceipt();"><i class="fa fa-print"></i> Print</button>
                     <button class="btn btn-danger" data-toggle="modal" href="#stack2"><i class="fa fa-trash-o"></i> Delete</button>
                 </div>
             </div>
